@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RANZ WORMV4 SERVER</title>
+<style>
+body{margin:0;background:#020617;font-family:Arial;height:100vh;display:flex;justify-content:center;align-items:center;color:white;}
+.container{width:380px;background:#0f172a;padding:30px;border-radius:18px;box-shadow:0 0 40px rgba(0,0,0,0.8);}
+.title{text-align:center;background:linear-gradient(90deg,#2563eb,#4f46e5);padding:14px;border-radius:12px;font-weight:bold;letter-spacing:1px;margin-bottom:20px;}
+label{font-size:13px;opacity:0.8;}
+input,textarea{width:100%;margin-top:6px;margin-bottom:14px;padding:11px;border-radius:10px;border:none;outline:none;background:#020617;color:white;}
+textarea{resize:none;}
+button{width:100%;padding:13px;border:none;border-radius:12px;background:#22c55e;color:white;font-weight:bold;font-size:15px;cursor:pointer;transition:.2s;}
+button:hover{background:#16a34a;}
+button:disabled{background:gray;cursor:not-allowed;}
+#notif{margin-top:18px;text-align:center;font-weight:bold;min-height:20px;}
+.success{color:#22c55e;}
+.error{color:#ef4444;}
+.warning{color:orange;}
+.loading{color:#38bdf8;}
+</style>
+</head>
+<body>
+<div class="container">
+<div class="title">RANZ WORMV4 SERVER</div>
+<label>Token Bot</label>
+<input id="token" placeholder="Masukkan token bot telegram">
+<label>Chat ID / User Target</label>
+<input id="chatId" placeholder="Masukkan chat id">
+<label>User (Pesan yang ingin dikirim)</label>
+<textarea id="message" rows="4" placeholder="Tulis pesan..."></textarea>
+<button id="sendBtn" onclick="sendMsg()">ENTER</button>
+<div id="notif"></div>
+</div>
+
+<script>
+const notif = document.getElementById("notif");
+const btn = document.getElementById("sendBtn");
+
+function setNotif(text, type){
+    notif.className = "";
+    notif.classList.add(type);
+    notif.innerText = text;
+}
+
+async function sendMsg(){
+    const token = document.getElementById("token").value.trim();
+    const chatId = document.getElementById("chatId").value.trim();
+    const message = document.getElementById("message").value.trim();
+
+    if(token.length < 30){
+        setNotif("Token terlihat tidak valid", "warning"); return;
+    }
+    if(chatId.length < 5){
+        setNotif("Chat ID tidak valid", "warning"); return;
+    }
+    if(message.length < 1){
+        setNotif("Pesan masih kosong", "warning"); return;
+    }
+
+    btn.disabled = true;
+    setNotif("Mengirim pesan...", "loading");
+
+    const controller = new AbortController();
+    const timeout = setTimeout(()=>controller.abort(),10000);
+
+    try{
+        const res = await fetch("http://localhost:3000/send",{
+            method:"POST",
+            headers:{"Content-Type":"application/json"},
+            body:JSON.stringify({token, chatId, message}),
+            signal:controller.signal
+        });
+        clearTimeout(timeout);
+        if(!res.ok) throw new Error("SERVER");
+        const data = await res.json();
+        setNotif(data.success ? "✅ Pesan berhasil dikirim!" : "❌ Pesan gagal dikirim", data.success ? "success" : "error");
+    }catch(err){
+        setNotif(err.name==="AbortError" ? "Server terlalu lama merespon!" : "Tidak bisa terhubung ke server!", "error");
+    }finally{btn.disabled=false;}
+}
+</script>
+</body>
+  </html>
